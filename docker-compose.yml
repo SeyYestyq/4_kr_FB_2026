@@ -1,0 +1,74 @@
+version: "3.8"
+
+services:
+
+  backend1:
+    build:
+      context: ./backend
+    container_name: backend1
+    environment:
+      - PORT=3000
+      - SERVER_NAME=Server-1
+    ports:
+      - "3000:3000"
+    networks:
+      - load_balancer_net
+
+  backend2:
+    build:
+      context: ./backend
+    container_name: backend2
+    environment:
+      - PORT=3000
+      - SERVER_NAME=Server-2
+    ports:
+      - "3001:3000"
+    networks:
+      - load_balancer_net
+
+  backend3:
+    build:
+      context: ./backend
+    container_name: backend3-backup
+    environment:
+      - PORT=3000
+      - SERVER_NAME=Server-3-Backup
+    ports:
+      - "3002:3000"
+    networks:
+      - load_balancer_net
+
+  # ================== Nginx (балансировщик) ==================
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-lb
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./nginx/nginx-docker.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend1
+      - backend2
+      - backend3
+    networks:
+      - load_balancer_net
+
+  # ================== HAProxy (альтернативный балансировщик) ==================
+  haproxy:
+    image: haproxy:alpine
+    container_name: haproxy-lb
+    ports:
+      - "8081:8081"
+      - "8404:8404"
+    volumes:
+      - ./haproxy/haproxy-docker.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - backend1
+      - backend2
+      - backend3
+    networks:
+      - load_balancer_net
+
+networks:
+  load_balancer_net:
+    driver: bridge
